@@ -1,0 +1,673 @@
+html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ماجراجویی ریاضی</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: Tahoma, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 15px; touch-action: manipulation; }
+  .app { width: 100%; max-width: 440px; background: #fff; border-radius: 24px; padding: 24px 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); text-align: center; position: relative; }
+  .mute-btn, .back-btn { position: absolute; top: 12px; width: 38px; height: 38px; border-radius: 50%; border: none; background: #f0f4ff; font-size: 18px; cursor: pointer; z-index: 10; }
+  .mute-btn { left: 12px; }
+  .back-btn { right: 12px; display: none; }
+  h1 { font-size: 22px; color: #4a3f9e; margin-bottom: 6px; }
+  .subtitle { font-size: 13px; color: #888; margin-bottom: 18px; }
+  .menu { display: flex; flex-direction: column; gap: 12px; }
+  .menu-btn { padding: 18px 16px; border: none; border-radius: 18px; font-size: 17px; font-weight: bold; color: #fff; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.12s; box-shadow: 0 6px 18px rgba(0,0,0,0.12); }
+  .menu-btn:active { transform: scale(0.96); }
+  .menu-btn .icon { font-size: 24px; }
+  .menu-btn.shapes { background: linear-gradient(135deg, #ff6b6b, #ee5a6f); }
+  .menu-btn.math { background: linear-gradient(135deg, #4ecdc4, #44a08d); }
+  .menu-btn.word { background: linear-gradient(135deg, #feca57, #ff9f43); }
+  .menu-btn.build { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
+  .menu-btn.pic { background: linear-gradient(135deg, #fd79a8, #e84393); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .bar { display: flex; justify-content: space-between; margin-bottom: 18px; font-size: 14px; font-weight: bold; }
+  .bar .score { color: #f5a623; }
+  .bar .progress { color: #667eea; }
+
+  .question { font-size: 32px; font-weight: bold; color: #333; background: linear-gradient(135deg, #f0f4ff, #e8ecff); border-radius: 18px; padding: 22px 10px; margin-bottom: 18px; letter-spacing: 1px; direction: ltr; min-height: 90px; display: flex; align-items: center; justify-content: center; }
+  .question svg { width: 90px; height: 90px; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .opt { font-size: 24px; font-weight: bold; padding: 16px 4px; border: none; border-radius: 16px; cursor: pointer; color: #fff; transition: transform 0.12s; font-family: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 80px; }
+  .opt svg { width: 46px; height: 46px; }
+  .opt .label { font-size: 13px; }
+  .opt:active { transform: scale(0.95); }
+  .opt:nth-child(1) { background: #ff6b6b; }
+  .opt:nth-child(2) { background: #4ecdc4; }
+  .opt:nth-child(3) { background: #feca57; }
+  .opt:nth-child(4) { background: #a29bfe; }
+  .opt.correct { background: #2ecc71 !important; animation: pop 0.4s; }
+  .opt.wrong { background: #e74c3c !important; animation: shake 0.4s; }
+  .opt:disabled { opacity: 0.6; cursor: default; }
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  .feedback { margin-top: 16px; min-height: 50px; font-size: 15px; font-weight: bold; padding: 12px; border-radius: 14px; transition: all 0.25s; }
+  .feedback.show { background: #f0f9f0; }
+  .feedback.good { color: #2ecc71; }
+  .feedback.bad { color: #e74c3c; background: #fff0f0; }
+
+  .next { margin-top: 14px; width: 100%; padding: 14px; font-size: 16px; font-weight: bold; border: none; border-radius: 14px; background: #4a3f9e; color: #fff; cursor: pointer; font-family: inherit; display: none; }
+  .next:active { transform: scale(0.97); }
+
+  .end { display: none; text-align: center; }
+  .end .emoji { font-size: 60px; margin-bottom: 10px; }
+  .end h2 { color: #4a3f9e; margin-bottom: 8px; }
+  .end p { color: #666; margin-bottom: 16px; }
+  .restart { padding: 14px 30px; font-size: 16px; font-weight: bold; border: none; border-radius: 14px; background: #feca57; color: #333; cursor: pointer; font-family: inherit; margin: 4px; }
+  .restart.home { background: #a29bfe; color: #fff; }
+
+  .sp-board { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; max-width: 240px; margin: 0 auto 16px; aspect-ratio: 1; background: #f0f4ff; padding: 8px; border-radius: 16px; border: 3px dashed #c5cae9; }
+  .sp-slot { border-radius: 10px; background: #fff; border: 2px dashed #d0d5f0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; color: #c5cae9; cursor: pointer; transition: all 0.2s; position: relative; min-height: 70px; }
+  .sp-slot.filled { border-style: solid; border-color: #4ecdc4; background: #e8faf8; cursor: default; }
+  .sp-slot svg { width: 100%; height: 100%; border-radius: 8px; }
+  .sp-slot .slot-num { position: absolute; top: 4px; right: 6px; font-size: 12px; color: #a29bfe; background: #fff; padding: 1px 6px; border-radius: 8px; font-weight: bold; }
+  .sp-slot.filled .slot-num { display: none; }
+  .sp-pieces { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 80px; padding: 8px; }
+  .sp-piece { width: 70px; height: 70px; border-radius: 12px; background: #fff; border: 3px solid #a29bfe; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.18s; position: relative; overflow: hidden; }
+  .sp-piece svg { width: 100%; height: 100%; }
+  .sp-piece.selected { border-color: #feca57; box-shadow: 0 0 0 4px rgba(254,202,87,0.4); transform: scale(1.08); }
+  .sp-piece.used { display: none; }
+  .sp-piece .piece-num { position: absolute; top: 2px; right: 4px; font-size: 12px; background: #a29bfe; color: #fff; padding: 1px 6px; border-radius: 8px; font-weight: bold; }
+
+  /* ===== بازی کلمات ===== */
+  .word-question { background: linear-gradient(135deg, #fff8e1, #ffecb3); border-radius: 18px; padding: 20px 12px; margin-bottom: 18px; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .word-pieces { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; direction: ltr; }
+  .word-piece { background: #fff; border: 3px solid #ff9f43; border-radius: 10px; padding: 6px 12px; font-size: 26px; font-weight: bold; color: #e67e22; min-width: 44px; text-align: center; }
+  .word-hint-text { font-size: 14px; color: #a67c00; font-weight: bold; margin-top: 4px; }
+  .word-emoji { font-size: 42px; }
+  .word-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .word-opt { font-size: 18px; font-weight: bold; padding: 16px 6px; border: none; border-radius: 14px; cursor: pointer; color: #fff; font-family: inherit; transition: transform 0.12s; min-height: 64px; }
+  .word-opt:active { transform: scale(0.95); }
+  .word-opt:nth-child(1) { background: #ff6b6b; }
+  .word-opt:nth-child(2) { background: #4ecdc4; }
+  .word-opt:nth-child(3) { background: #a29bfe; }
+  .word-opt:nth-child(4) { background: #feca57; }
+  .word-opt.correct { background: #2ecc71 !important; animation: pop 0.4s; }
+  .word-opt.wrong { background: #e74c3c !important; animation: shake 0.4s; }
+  .word-opt:disabled { opacity: 0.7; cursor: default; }
+
+  /* ===== انتخاب سطح ===== */
+  .level-select { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+  .level-btn { padding: 20px 16px; border: none; border-radius: 18px; font-size: 18px; font-weight: bold; color: #fff; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 0.12s; box-shadow: 0 6px 18px rgba(0,0,0,0.12); }
+  .level-btn:active { transform: scale(0.96); }
+  .level-btn .icon { font-size: 28px; }
+  .level-btn.easy { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+  .level-btn.medium { background: linear-gradient(135deg, #f39c12, #e67e22); }
+  .level-btn.hard { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+  .level-desc { font-size: 12px; color: #888; margin-top: 10px; }
+
+  /* ===== پازل پیکسلی ===== */
+  .px-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .px-board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; width: 100%; max-width: 300px; aspect-ratio: 1; background: #1a1a5e; padding: 6px; border-radius: 12px; }
+  .px-slot { border-radius: 4px; background: #2a2a7a; border: 1px solid rgba(255,255,255,0.15); cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; font-size: 9px; color: rgba(255,255,255,0.4); font-weight: bold; }
+  .px-slot.filled { border-color: rgba(255,255,255,0.5); cursor: default; box-shadow: inset 0 0 4px rgba(255,255,255,0.3); }
+  .px-slot.hint-blink { animation: pxBlink 0.4s infinite; }
+  @keyframes pxBlink { 0%,100% { box-shadow: 0 0 0 0 rgba(254,202,87,0.9); } 50% { box-shadow: 0 0 0 4px rgba(254,202,87,0.5); } }
+  .px-pieces { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-height: 200px; overflow-y: auto; padding: 8px; width: 100%; background: #f8f9ff; border-radius: 12px; }
+  .px-piece { width: 44px; height: 44px; border-radius: 6px; border: 2px solid #a29bfe; cursor: pointer; transition: all 0.15s; position: relative; flex-shrink: 0; }
+  .px-piece.selected { border-color: #feca57; box-shadow: 0 0 0 3px rgba(254,202,87,0.5); transform: scale(1.15); z-index: 10; }
+  .px-piece.used { display: none; }
+  .px-piece .piece-num { position: absolute; top: 0; right: 1px; font-size: 8px; background: rgba(0,0,0,0.6); color: #fff; padding: 0 3px; border-radius: 3px; font-weight: bold; }
+  .px-guide { width: 80px; flex-shrink: 0; text-align: center; }
+  .px-guide-preview { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; width: 80px; height: 80px; background: #1a1a5e; padding: 2px; border-radius: 6px; border: 2px solid #a29bfe; }
+  .px-guide-preview div { border-radius: 1px; }
+  .px-guide .guide-label { font-size: 10px; color: #4a3f9e; margin-top: 4px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <button class="mute-btn" id="muteBtn">🔊</button>
+  <button class="back-btn" id="backBtn">↩</button>
+
+  <div class="screen active" id="menuScreen">
+    <h1>🎈 ماجراجویی ریاضی</h1>
+    <div class="subtitle">یه بازی انتخاب کن!</div>
+    <div class="menu">
+      <button class="menu-btn shapes" onclick="openGame('shapes')"><span class="icon">🔷</span> بازی اشکال هندسی</button>
+      <button class="menu-btn math" onclick="openGame('math')"><span class="icon">➗</span> بازی ضرب و جمع و تقسیم</button>
+      <button class="menu-btn word" onclick="openGame('word')"><span class="icon">🔤</span> بازی حدس کلمه</button>
+      <button class="menu-btn build" onclick="openGame('build')"><span class="icon">🟦</span> پازل اشکال هندسی</button>
+      <button class="menu-btn pic" onclick="openGame('pic')"><span class="icon">🌌</span> پازل پیکسلی ستاره‌ای</button>
+    </div>
+  </div>
+
+  <div class="screen" id="quizScreen">
+    <h1 id="quizTitle">—</h1>
+    <div class="bar">
+      <span class="progress">سوال <span id="qNum">1</span> از <span id="qTotal">15</span></span>
+      <span class="score">⭐ امتیاز: <span id="score">0</span></span>
+    </div>
+    <div class="question" id="question">—</div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next" id="nextBtn">سوال بعدی ➜</button>
+    <div class="end" id="quizEnd">
+      <div class="emoji" id="endEmoji">🏆</div>
+      <h2 id="endTitle">آفرین!</h2>
+      <p id="endText">—</p>
+      <button class="restart" onclick="restartQuiz()">🔄 بازی مجدد</button>
+      <button class="restart home" onclick="goHome()">🏠 منوی اصلی</button>
+    </div>
+  </div>
+
+  <!-- انتخاب سطح کلمات -->
+  <div class="screen" id="wordLevelScreen">
+    <h1>🔤 بازی حدس کلمه</h1>
+    <div class="subtitle">یه سطح انتخاب کن!</div>
+    <div class="level-select">
+      <button class="level-btn easy" onclick="startWordGame('easy')"><span class="icon">🟢</span> آسان</button>
+      <button class="level-btn medium" onclick="startWordGame('medium')"><span class="icon">🟡</span> متوسط</button>
+      <button class="level-btn hard" onclick="startWordGame('hard')"><span class="icon">🔴</span> سخت</button>
+    </div>
+    <div class="level-desc">آسان: کلمه‌های کوتاه • متوسط: کلمه‌های معمولی • سخت: کلمه‌های بلند</div>
+    <button class="restart home" style="margin-top:14px" onclick="goHome()">🏠 منوی اصلی</button>
+  </div>
+
+  <!-- بازی کلمات -->
+  <div class="screen" id="wordScreen">
+    <h1 id="wordTitle">🔤 حدس کلمه</h1>
+    <div class="bar">
+      <span class="progress">کلمه <span id="wNum">1</span> از <span id="wTotal">12</span></span>
+      <span class="score">⭐ امتیاز: <span id="wScore">0</span></span>
+    </div>
+    <div class="word-question" id="wordQuestion"></div>
+    <div class="word-options" id="wordOptions"></div>
+    <div class="feedback" id="wordFeedback"></div>
+    <button class="next" id="wordNextBtn">کلمه بعدی ➜</button>
+    <div class="end" id="wordEnd">
+      <div class="emoji" id="wordEndEmoji">🏆</div>
+      <h2 id="wordEndTitle">آفرین!</h2>
+      <p id="wordEndText">—</p>
+      <button class="restart" onclick="startWordGame(currentWordLevel)">🔄 بازی مجدد</button>
+      <button class="restart home" onclick="goHome()">🏠 منوی اصلی</button>
+    </div>
+  </div>
+
+  <div class="screen" id="buildScreen">
+    <h1>🟦 پازل اشکال هندسی</h1>
+    <div id="buildInstruction" style="font-size:14px;color:#666;margin-bottom:12px">—</div>
+    <div class="sp-board" id="spBoard"></div>
+    <div class="sp-pieces" id="spPieces"></div>
+    <div class="feedback" id="buildFeedback"></div>
+    <button class="restart" onclick="startBuild()">🔄 پازل جدید</button>
+    <button class="restart home" onclick="goHome()">🏠 منوی اصلی</button>
+  </div>
+
+  <div class="screen" id="picScreen">
+    <h1>🌌 پازل پیکسلی</h1>
+    <div style="font-size:14px;color:#666;margin-bottom:12px">روی یه مربع رنگی بزن، بعد روی جاش بزن!</div>
+    <div class="px-wrap">
+      <div style="display:flex;gap:12px;align-items:flex-start;justify-content:center;width:100%">
+        <div class="px-board" id="pxBoard"></div>
+        <div class="px-guide">
+          <div class="px-guide-preview" id="pxGuide"></div>
+          <div class="guide-label">راهنما</div>
+        </div>
+      </div>
+      <div class="px-pieces" id="pxPieces"></div>
+    </div>
+    <div class="feedback" id="picFeedback"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button class="restart" style="background:#feca57" onclick="showHint()">💡 راهنما</button>
+      <button class="restart" style="background:#4ecdc4;color:#fff" onclick="startPicPuzzle()">🔄 پازل جدید</button>
+      <button class="restart home" onclick="goHome()">🏠 منوی اصلی</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const el = id => document.getElementById(id);
+  let soundOn = true;
+  let audioCtx = null;
+  function getCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+  function playTone(freq, duration, type = 'sine', volume = 0.15, delay = 0) {
+    if (!soundOn) return;
+    const ctx = getCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, ctx.currentTime + delay);
+    gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + delay + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + duration);
+  }
+  function soundCorrect() { playTone(523, 0.12, 'sine', 0.18, 0); playTone(659, 0.12, 'sine', 0.18, 0.1); playTone(784, 0.2, 'sine', 0.18, 0.2); }
+  function soundWrong() { playTone(220, 0.25, 'sawtooth', 0.12, 0); playTone(180, 0.3, 'sawtooth', 0.12, 0.15); }
+  function soundClick() { playTone(600, 0.05, 'square', 0.08, 0); }
+  function soundWin() { if (!soundOn) return; playTone(523, 0.15, 'sine', 0.15, 0); playTone(659, 0.15, 'sine', 0.15, 0.15); playTone(784, 0.15, 'sine', 0.15, 0.3); playTone(1047, 0.3, 'sine', 0.15, 0.45); }
+
+  let musicInterval = null;
+  const musicNotes = [262, 294, 330, 349, 392, 440, 494, 523];
+  let musicIndex = 0;
+  function startMusic() { if (musicInterval) return; musicInterval = setInterval(() => { if (!soundOn) return; playTone(musicNotes[musicIndex % musicNotes.length], 0.8, 'sine', 0.035, 0); musicIndex++; }, 1000); }
+  function stopMusic() { if (musicInterval) { clearInterval(musicInterval); musicInterval = null; } }
+
+  function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+  const shapes = [
+    { name: 'مثلث', svg: '<svg viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="#ff6b6b" stroke="#333" stroke-width="3"/></svg>' },
+    { name: 'مربع', svg: '<svg viewBox="0 0 100 100"><rect x="15" y="15" width="70" height="70" fill="#4ecdc4" stroke="#333" stroke-width="3"/></svg>' },
+    { name: 'دایره', svg: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#feca57" stroke="#333" stroke-width="3"/></svg>' },
+    { name: 'مستطیل', svg: '<svg viewBox="0 0 100 100"><rect x="10" y="25" width="80" height="50" fill="#a29bfe" stroke="#333" stroke-width="3"/></svg>' },
+    { name: 'لوزی', svg: '<svg viewBox="0 0 100 100"><polygon points="50,10 90,50 50,90 10,50" fill="#fd79a8" stroke="#333" stroke-width="3"/></svg>' },
+    { name: 'ستاره', svg: '<svg viewBox="0 0 100 100"><polygon points="50,5 61,38 96,38 68,59 79,92 50,71 21,92 32,59 4,38 39,38" fill="#ffd700" stroke="#333" stroke-width="2"/></svg>' },
+    { name: 'پنج‌ضلعی', svg: '<svg viewBox="0 0 100 100"><polygon points="50,8 92,40 76,92 24,92 8,40" fill="#81ecec" stroke="#333" stroke-width="3"/></svg>' },
+    { name: 'شش‌ضلعی', svg: '<svg viewBox="0 0 100 100"><polygon points="50,8 88,29 88,71 50,92 12,71 12,29" fill="#fab1a0" stroke="#333" stroke-width="3"/></svg>' }
+  ];
+
+  let currentGame = null, totalQuestions = 15, score = 0, qIndex = 0, correctAnswer = null;
+
+  function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); el(id).classList.add('active'); el('backBtn').style.display = (id === 'menuScreen') ? 'none' : 'block'; }
+  function goHome() { stopMusic(); showScreen('menuScreen'); currentGame = null; }
+  function openGame(game) {
+    soundClick(); currentGame = game;
+    if (game === 'word') { showScreen('wordLevelScreen'); }
+    else if (game === 'build') { showScreen('buildScreen'); startBuild(); }
+    else if (game === 'pic') { showScreen('picScreen'); startPicPuzzle(); }
+    else { showScreen('quizScreen'); startQuiz(game); }
+  }
+
+  /* ===== کوییز ===== */
+  function startQuiz(game) {
+    score = 0; qIndex = 0; totalQuestions = 15;
+    el('score').textContent = 0; el('qTotal').textContent = totalQuestions;
+    el('quizTitle').textContent = game === 'shapes' ? '🔷 بازی اشکال هندسی' : '➗ بازی ضرب و جمع و تقسیم';
+    el('quizEnd').style.display = 'none'; el('question').style.display = 'flex'; el('options').style.display = 'grid'; el('feedback').style.display = 'block'; el('nextBtn').style.display = 'none';
+    showQuestion(); startMusic();
+  }
+  function restartQuiz() { if (currentGame) startQuiz(currentGame); }
+
+  function makeMathQuestion() {
+    const type = randomInt(1, 3); let a, b, text, answer;
+    if (type === 1) { a = randomInt(1, 20); b = randomInt(1, 20); text = `${a} + ${b}`; answer = a + b; }
+    else if (type === 2) { a = randomInt(2, 9); b = randomInt(2, 9); text = `${a} × ${b}`; answer = a * b; }
+    else { b = randomInt(2, 9); answer = randomInt(2, 9); a = b * answer; text = `${a} ÷ ${b}`; }
+    return { text, answer };
+  }
+  function makeShapeQuestion() {
+    const target = shapes[randomInt(0, shapes.length - 1)];
+    const others = shuffle(shapes.filter(s => s.name !== target.name)).slice(0, 3);
+    return { questionSVG: target.svg, questionText: 'کدوم شکله؟', answerName: target.name, options: shuffle([target, ...others]) };
+  }
+  function makeNumberOptions(answer) {
+    const set = new Set([answer]);
+    while (set.size < 4) { let delta = randomInt(-10, 10); if (delta === 0) delta = 1; let c = answer + delta; if (c >= 0 && c !== answer) set.add(c); }
+    return shuffle([...set]);
+  }
+
+  function showQuestion() {
+    const box = el('options'); box.innerHTML = '';
+    el('feedback').textContent = ''; el('feedback').className = 'feedback'; el('nextBtn').style.display = 'none';
+    el('qNum').textContent = qIndex + 1;
+    if (currentGame === 'shapes') {
+      const q = makeShapeQuestion(); correctAnswer = q.answerName;
+      el('question').innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${q.questionSVG}<span style="font-size:16px;color:#4a3f9e">${q.questionText}</span></div>`;
+      q.options.forEach(opt => { const btn = document.createElement('button'); btn.className = 'opt'; btn.innerHTML = `${opt.svg}<span class="label">${opt.name}</span>`; btn.dataset.value = opt.name; btn.onclick = () => choose(btn, opt.name); box.appendChild(btn); });
+    } else {
+      const q = makeMathQuestion(); correctAnswer = q.answer;
+      el('question').textContent = q.text + ' = ?';
+      makeNumberOptions(q.answer).forEach(val => { const btn = document.createElement('button'); btn.className = 'opt'; btn.textContent = val; btn.dataset.value = val; btn.onclick = () => choose(btn, val); box.appendChild(btn); });
+    }
+  }
+
+  function choose(btn, val) {
+    soundClick();
+    const all = document.querySelectorAll('.opt'); all.forEach(b => b.disabled = true);
+    const fb = el('feedback'); const isCorrect = String(val) === String(correctAnswer);
+    if (isCorrect) { btn.classList.add('correct'); score += 10; el('score').textContent = score; fb.textContent = '🎉 آفرین! جواب درست بود!'; fb.className = 'feedback show good'; soundCorrect(); }
+    else { btn.classList.add('wrong'); all.forEach(b => { if (String(b.dataset.value) === String(correctAnswer)) b.classList.add('correct'); }); fb.textContent = `😊 جواب درست «${correctAnswer}» بود. اشکالی نداره!`; fb.className = 'feedback show bad'; soundWrong(); }
+    el('nextBtn').style.display = 'block';
+  }
+
+  function next() { soundClick(); qIndex++; if (qIndex >= totalQuestions) return finishQuiz(); showQuestion(); }
+
+  function finishQuiz() {
+    stopMusic();
+    el('question').style.display = 'none'; el('options').style.display = 'none'; el('feedback').style.display = 'none'; el('nextBtn').style.display = 'none';
+    el('quizEnd').style.display = 'block';
+    const pct = score / (totalQuestions * 10);
+    if (pct === 1) { el('endEmoji').textContent = '🏆'; el('endTitle').textContent = 'عالی! کامل درست!'; }
+    else if (pct >= 0.6) { el('endEmoji').textContent = '🌟'; el('endTitle').textContent = 'خیلی خوب بود!'; }
+    else { el('endEmoji').textContent = '💪'; el('endTitle').textContent = 'تلاش خوبی بود!'; }
+    el('endText').textContent = `امتیاز تو: ${score} از ${totalQuestions * 10}`;
+    soundWin();
+  }
+
+  /* ===== بازی کلمات (با سطح‌بندی) ===== */
+  const WORD_POOL = {
+    easy: [
+      { word: 'سیب', emoji: '🍎', pieces: ['سـ', 'یـ', 'ـب'], hint: 'میوه‌ی قرمز و خوشمزه' },
+      { word: 'آب', emoji: '💧', pieces: ['آ', 'ب'], hint: 'برای نوشیدن' },
+      { word: 'نان', emoji: '🍞', pieces: ['نـ', 'ا', 'ن'], hint: 'برای خوردن' },
+      { word: 'گل', emoji: '🌸', pieces: ['گـ', 'ـل'], hint: 'رنگارنگ و خوشبو' },
+      { word: 'ماه', emoji: '🌙', pieces: ['مـ', 'ا', 'ه'], hint: 'شب‌ها می‌درخشه' },
+      { word: 'برف', emoji: '❄️', pieces: ['بـ', 'ر', 'ف'], hint: 'سفید و سرد' },
+      { word: 'پدر', emoji: '👨', pieces: ['پـ', 'دِ', 'ر'], hint: 'مهربان و قوی' },
+      { word: 'در', emoji: '🚪', pieces: ['د', 'ر'], hint: 'برای ورود به خانه' },
+      { word: 'دست', emoji: '✋', pieces: ['د', 'سـ', 'ت'], hint: 'با اون کار می‌کنیم' },
+      { word: 'پا', emoji: '🦶', pieces: ['پـ', 'ا'], hint: 'با اون راه می‌ریم' },
+      { word: 'چشم', emoji: '👁️', pieces: ['چـ', 'شـ', 'ـم'], hint: 'با اون می‌بینیم' },
+      { word: 'گوش', emoji: '👂', pieces: ['گـ', 'و', 'ش'], hint: 'با اون می‌شنویم' },
+      { word: 'مو', emoji: '💇', pieces: ['مـ', 'و'], hint: 'روی سر می‌رویه' },
+      { word: 'شیر', emoji: '🥛', pieces: ['شیـ', 'ـر'], hint: 'نوشیدنی سفید' },
+      { word: 'تخم', emoji: '🥚', pieces: ['تـ', 'خـ', 'ـم'], hint: 'مرغ می‌ذاره' },
+      { word: 'مرغ', emoji: '🐔', pieces: ['مـ', 'ر', 'غ'], hint: 'پرنده‌ی اهلی' },
+      { word: 'اسب', emoji: '🐴', pieces: ['ا', 'سـ', 'ـب'], hint: 'سریع می‌دوه' }
+    ],
+    medium: [
+      { word: 'کتاب', emoji: '📚', pieces: ['کـ', 'تـ', 'ا', 'ب'], hint: 'برای خواندن و یادگیری' },
+      { word: 'دریا', emoji: '🌊', pieces: ['د', 'ر', 'یـ', 'ـا'], hint: 'آب زیاد و آبی' },
+      { word: 'ستاره', emoji: '⭐', pieces: ['سـ', 'تـ', 'ا', 'رِ'], hint: 'شب‌ها توی آسمان' },
+      { word: 'مدرسه', emoji: '🏫', pieces: ['مـ', 'د', 'ر', 'سـ', 'ـه'], hint: 'جای درس خواندن' },
+      { word: 'معلم', emoji: '👨‍🏫', pieces: ['مـ', 'عـ', 'لـ', 'ـم'], hint: 'به ما درس می‌ده' },
+      { word: 'ماهی', emoji: '🐟', pieces: ['مـ', 'ا', 'هـ', 'ـی'], hint: 'توی آب شنا می‌کنه' },
+      { word: 'درخت', emoji: '🌳', pieces: ['د', 'ر', 'خـ', 'ت'], hint: 'سبز و سایه‌دار' },
+      { word: 'باران', emoji: '🌧️', pieces: ['بـ', 'ا', 'ر', 'ا', 'ن'], hint: 'از آسمان می‌باره' },
+      { word: 'خانه', emoji: '🏠', pieces: ['خـ', 'ا', 'نـ', 'ـه'], hint: 'جای زندگی' },
+      { word: 'مادر', emoji: '👩', pieces: ['مـ', 'ا', 'دِ', 'ر'], hint: 'مهربان و دلسوز' },
+      { word: 'خورشید', emoji: '☀️', pieces: ['خو', 'ر', 'شیـ', 'ـد'], hint: 'توی آسمان می‌درخشه' },
+      { word: 'پرنده', emoji: '🐦', pieces: ['پـ', 'ر', 'نـ', 'دِ', 'ه'], hint: 'توی آسمان پرواز می‌کنه' },
+      { word: 'دوستان', emoji: '👫', pieces: ['دو', 'سـ', 'تـ', 'ا', 'ن'], hint: 'همکلاسی‌های مهربان' },
+      { word: 'کوه', emoji: '⛰️', pieces: ['کـ', 'و', 'ه'], hint: 'بلند و سنگی' },
+      { word: 'جنگل', emoji: '🌲', pieces: ['جـ', 'نـ', 'گـ', 'ـل'], hint: 'پر از درخت' },
+      { word: 'میمون', emoji: '🐒', pieces: ['میـ', 'مـ', 'و', 'ن'], hint: 'بازیگوش و بامزه' },
+      { word: 'خرگوش', emoji: '🐰', pieces: ['خـ', 'ر', 'گـ', 'و', 'ش'], hint: 'گوش‌های بلند' }
+    ],
+    hard: [
+      { word: 'پروانه', emoji: '🦋', pieces: ['پـ', 'ر', 'و', 'ا', 'نـ', 'ـه'], hint: 'بال‌های رنگی' },
+      { word: 'کتابخانه', emoji: '📖', pieces: ['کـ', 'تـ', 'ا', 'بـ', 'خـ', 'ا', 'نـ', 'ـه'], hint: 'پر از کتاب' },
+      { word: 'دانش‌آموز', emoji: '🎒', pieces: ['دا', 'نـ', 'شـ', 'آ', 'مـ', 'و', 'ز'], hint: 'توی مدرسه درس می‌خونه' },
+      { word: 'معلمی', emoji: '🧑‍🏫', pieces: ['مـ', 'عـ', 'لـ', 'مـ', 'ـی'], hint: 'شغل معلم' },
+      { word: 'آسمان', emoji: '🌌', pieces: ['آ', 'سـ', 'مـ', 'ا', 'ن'], hint: 'بالای سر ما' },
+      { word: 'زمین', emoji: '🌍', pieces: ['ز', 'مـ', 'یـ', 'ـن'], hint: 'روی اون زندگی می‌کنیم' },
+      { word: 'خانواده', emoji: '👨‍👩‍👧', pieces: ['خـ', 'ا', 'نـ', 'و', 'ا', 'دِ', 'ه'], hint: 'پدر و مادر و بچه‌ها' },
+      { word: 'دوچرخه', emoji: '🚲', pieces: ['دو', 'چـ', 'ر', 'خـ', 'ـه'], hint: 'با دو چرخ' },
+      { word: 'ماشین', emoji: '🚗', pieces: ['مـ', 'ا', 'شیـ', 'ـن'], hint: 'چهار چرخ داره' },
+      { word: 'هواپیما', emoji: '✈️', pieces: ['هـ', 'و', 'ا', 'پـ', 'یـ', 'مـ', 'ا'], hint: 'توی آسمان پرواز می‌کنه' },
+      { word: 'کشتی', emoji: '🚢', pieces: ['کـ', 'شـ', 'تـ', 'ـی'], hint: 'روی آب حرکت می‌کنه' },
+      { word: 'قطار', emoji: '🚂', pieces: ['قـ', 'طـ', 'ا', 'ر'], hint: 'روی ریل حرکت می‌کنه' },
+      { word: 'چراغ', emoji: '💡', pieces: ['چـ', 'ر', 'ا', 'غ'], hint: 'روشنایی می‌ده' },
+      { word: 'پنجره', emoji: '🪟', pieces: ['پـ', 'نـ', 'جـ', 'رِ', 'ه'], hint: 'برای دیدن بیرون' },
+      { word: 'کلید', emoji: '🔑', pieces: ['کـ', 'لـ', 'یـ', 'ـد'], hint: 'برای باز کردن قفل' },
+      { word: 'آینه', emoji: '🪞', pieces: ['آ', 'یـ', 'نـ', 'ـه'], hint: 'خودت رو توش می‌بینی' },
+      { word: 'ساعت', emoji: '⏰', pieces: ['سـ', 'ا', 'عـ', 'ت'], hint: 'زمان رو نشون می‌ده' }
+    ]
+  };
+
+  let currentWordLevel = 'easy';
+  let wordList = [];
+  let wordIndex = 0;
+  let wordScore = 0;
+  const WORD_TOTAL = 12;
+
+  function startWordGame(level) {
+    currentWordLevel = level;
+    soundClick();
+    const pool = WORD_POOL[level];
+    wordList = shuffle([...pool]).slice(0, Math.min(WORD_TOTAL, pool.length));
+    wordIndex = 0;
+    wordScore = 0;
+
+    el('wordTitle').textContent = level === 'easy' ? '🔤 حدس کلمه — آسان 🟢'
+      : level === 'medium' ? '🔤 حدس کلمه — متوسط 🟡'
+      : '🔤 حدس کلمه — سخت 🔴';
+    el('wScore').textContent = 0;
+    el('wTotal').textContent = wordList.length;
+
+    showScreen('wordScreen');
+    el('wordEnd').style.display = 'none';
+    el('wordQuestion').style.display = 'flex';
+    el('wordOptions').style.display = 'grid';
+    el('wordFeedback').style.display = 'block';
+    el('wordNextBtn').style.display = 'none';
+
+    showWord();
+    startMusic();
+  }
+
+  function showWord() {
+    const w = wordList[wordIndex];
+    el('wNum').textContent = wordIndex + 1;
+
+    const qBox = el('wordQuestion');
+    if (currentWordLevel === 'hard') {
+      // سخت: بدون ایموجی، راهنمای کوتاه
+      qBox.innerHTML = `
+        <div class="word-pieces">
+          ${w.pieces.map(p => `<div class="word-piece">${p}</div>`).join('')}
+        </div>
+        <div class="word-hint-text">💡 ${w.hint}</div>
+      `;
+    } else {
+      qBox.innerHTML = `
+        <div class="word-emoji">${w.emoji}</div>
+        <div class="word-pieces">
+          ${w.pieces.map(p => `<div class="word-piece">${p}</div>`).join('')}
+        </div>
+        <div class="word-hint-text">💡 ${w.hint}</div>
+      `;
+    }
+
+    const optsBox = el('wordOptions');
+    optsBox.innerHTML = '';
+
+    const allWords = Object.values(WORD_POOL).flat();
+    const others = shuffle(allWords.filter(x => x.word !== w.word)).slice(0, 3).map(x => x.word);
+    const opts = shuffle([w.word, ...others]);
+
+    opts.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'word-opt';
+      btn.textContent = opt;
+      btn.onclick = () => chooseWord(btn, opt, w.word);
+      optsBox.appendChild(btn);
+    });
+
+    el('wordFeedback').textContent = '';
+    el('wordFeedback').className = 'feedback';
+    el('wordNextBtn').style.display = 'none';
+  }
+
+  function chooseWord(btn, val, answer) {
+    soundClick();
+    const all = document.querySelectorAll('.word-opt');
+    all.forEach(b => b.disabled = true);
+    const fb = el('wordFeedback');
+
+    if (val === answer) {
+      btn.classList.add('correct');
+      wordScore += 10;
+      el('wScore').textContent = wordScore;
+      fb.textContent = '🎉 آفرین! کلمه درست بود!';
+      fb.className = 'feedback show good';
+      soundCorrect();
+    } else {
+      btn.classList.add('wrong');
+      all.forEach(b => { if (b.textContent === answer) b.classList.add('correct'); });
+      fb.textContent = `😊 کلمه درست «${answer}» بود.`;
+      fb.className = 'feedback show bad';
+      soundWrong();
+    }
+    el('wordNextBtn').style.display = 'block';
+  }
+
+  function nextWord() {
+    soundClick();
+    wordIndex++;
+    if (wordIndex >= wordList.length) return finishWordGame();
+    showWord();
+  }
+
+  function finishWordGame() {
+    stopMusic();
+    el('wordQuestion').style.display = 'none';
+    el('wordOptions').style.display = 'none';
+    el('wordFeedback').style.display = 'none';
+    el('wordNextBtn').style.display = 'none';
+    el('wordEnd').style.display = 'block';
+    const maxScore = wordList.length * 10;
+    const pct = wordScore / maxScore;
+    if (pct === 1) { el('wordEndEmoji').textContent = '🏆'; el('wordEndTitle').textContent = 'عالی! همه کلمات درست!'; }
+    else if (pct >= 0.6) { el('wordEndEmoji').textContent = '🌟'; el('wordEndTitle').textContent = 'خیلی خوب بود!'; }
+    else { el('wordEndEmoji').textContent = '💪'; el('wordEndTitle').textContent = 'تلاش خوبی بود!'; }
+    el('wordEndText').textContent = `امتیاز تو: ${wordScore} از ${maxScore}`;
+    soundWin();
+  }
+
+  el('wordNextBtn').onclick = nextWord;
+
+  /* ===== پازل اشکال هندسی ===== */
+  const shapePuzzles = [
+    { title: 'مربع رو کامل کن', instruction: 'روی یه تکه بزن، بعد روی جای خالی‌ش بزن!', pieces: [
+      { id: 0, num: '۱', svg: '<svg viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" fill="#4ecdc4" stroke="#2c8c84" stroke-width="2"/></svg>' },
+      { id: 1, num: '۲', svg: '<svg viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" fill="#ff6b6b" stroke="#c0392b" stroke-width="2"/></svg>' },
+      { id: 2, num: '۳', svg: '<svg viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" fill="#feca57" stroke="#d4a017" stroke-width="2"/></svg>' },
+      { id: 3, num: '۴', svg: '<svg viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" fill="#a29bfe" stroke="#6c5ce7" stroke-width="2"/></svg>' }
+    ]},
+    { title: 'مثلث رو کامل کن', instruction: 'روی یه تکه بزن، بعد روی جای خالی‌ش بزن!', pieces: [
+      { id: 0, num: '۱', svg: '<svg viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="#ff6b6b" stroke="#c0392b" stroke-width="2"/></svg>' },
+      { id: 1, num: '۲', svg: '<svg viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="#4ecdc4" stroke="#2c8c84" stroke-width="2"/></svg>' },
+      { id: 2, num: '۳', svg: '<svg viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="#feca57" stroke="#d4a017" stroke-width="2"/></svg>' },
+      { id: 3, num: '۴', svg: '<svg viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="#a29bfe" stroke="#6c5ce7" stroke-width="2"/></svg>' }
+    ]}
+  ];
+
+  let buildTarget = null, buildPieces = [], buildSlots = [], buildCurrentPiece = null;
+  function startBuild() {
+    buildTarget = shapePuzzles[randomInt(0, shapePuzzles.length - 1)];
+    el('buildInstruction').textContent = buildTarget.instruction;
+    buildPieces = buildTarget.pieces.map(p => ({ ...p, used: false }));
+    buildSlots = new Array(4).fill(null); buildCurrentPiece = null;
+    renderBuild(); el('buildFeedback').textContent = ''; el('buildFeedback').className = 'feedback';
+  }
+  function renderBuild() {
+    const board = el('spBoard'); board.innerHTML = '';
+    buildSlots.forEach((slot, idx) => {
+      const div = document.createElement('div');
+      div.className = 'sp-slot' + (slot !== null ? ' filled' : '');
+      if (slot !== null) div.innerHTML = buildPieces[slot].svg;
+      else div.innerHTML = `<span class="slot-num">${idx + 1}</span>`;
+      div.onclick = () => placePiece(idx); board.appendChild(div);
+    });
+    const pieces = el('spPieces'); pieces.innerHTML = '';
+    buildPieces.forEach((p, idx) => {
+      const div = document.createElement('div');
+      div.className = 'sp-piece' + (p.used ? ' used' : '') + (buildCurrentPiece === idx ? ' selected' : '');
+      div.innerHTML = `${p.svg}<span class="piece-num">${p.num}</span>`;
+      div.onclick = () => selectPiece(idx); pieces.appendChild(div);
+    });
+  }
+  function selectPiece(idx) { if (buildPieces[idx].used) return; soundClick(); buildCurrentPiece = idx; renderBuild(); }
+  function placePiece(slotIdx) {
+    if (buildCurrentPiece === null) { el('buildFeedback').textContent = 'اول یه تکه رو انتخاب کن!'; el('buildFeedback').className = 'feedback show bad'; return; }
+    if (buildSlots[slotIdx] !== null) { el('buildFeedback').textContent = 'این خانه پر شده!'; el('buildFeedback').className = 'feedback show bad'; return; }
+    buildSlots[slotIdx] = buildCurrentPiece; buildPieces[buildCurrentPiece].used = true; buildCurrentPiece = null;
+    soundClick(); renderBuild(); checkBuildWin();
+  }
+  function checkBuildWin() { if (buildSlots.every(s => s !== null)) { el('buildFeedback').textContent = '🎉 آفرین! شکل کامل شد!'; el('buildFeedback').className = 'feedback show good'; soundWin(); } }
+
+  /* ===== پازل پیکسلی ===== */
+  const PX_SIZE = 6, PX_TOTAL = 36;
+  const COLORS = { dark: '#1a1a5e', mid: '#2a2a8e', light: '#4a4aff', white: '#ffffff', star: '#ffd700', pale: '#a0d8ff' };
+  const PIXEL_MAP = [
+    'dark', 'mid', 'mid', 'light', 'mid', 'dark',
+    'mid', 'light', 'white', 'mid', 'star', 'mid',
+    'mid', 'star', 'mid', 'light', 'mid', 'mid',
+    'light', 'mid', 'mid', 'white', 'mid', 'light',
+    'mid', 'white', 'light', 'mid', 'star', 'mid',
+    'dark', 'mid', 'mid', 'light', 'mid', 'dark'
+  ];
+
+  let pxSlots = [], pxPieces = [], pxCurrentPiece = null;
+
+  function startPicPuzzle() {
+    pxSlots = new Array(PX_TOTAL).fill(null);
+    pxPieces = [];
+    for (let i = 0; i < PX_TOTAL; i++) pxPieces.push({ id: i, used: false, color: PIXEL_MAP[i] });
+    shuffle(pxPieces);
+    pxCurrentPiece = null;
+    renderPxGuide();
+    renderPxPuzzle();
+    el('picFeedback').textContent = '';
+    el('picFeedback').className = 'feedback';
+  }
+
+  function renderPxGuide() {
+    const guide = el('pxGuide'); guide.innerHTML = '';
+    PIXEL_MAP.forEach(colorKey => { const div = document.createElement('div'); div.style.background = COLORS[colorKey]; guide.appendChild(div); });
+  }
+
+  function renderPxPuzzle() {
+    const board = el('pxBoard'); board.innerHTML = '';
+    pxSlots.forEach((slot, idx) => {
+      const div = document.createElement('div');
+      div.className = 'px-slot' + (slot !== null ? ' filled' : '');
+      if (slot !== null) div.style.background = COLORS[pxPieces.find(p => p.id === slot).color];
+      else div.textContent = idx + 1;
+      div.onclick = () => placePxPiece(idx);
+      board.appendChild(div);
+    });
+
+    const piecesBox = el('pxPieces'); piecesBox.innerHTML = '';
+    pxPieces.forEach((p, idx) => {
+      if (p.used) return;
+      const div = document.createElement('div');
+      div.className = 'px-piece' + (pxCurrentPiece === idx ? ' selected' : '');
+      div.style.background = COLORS[p.color];
+      div.innerHTML = `<span class="piece-num">${p.id + 1}</span>`;
+      div.onclick = () => selectPxPiece(idx);
+      piecesBox.appendChild(div);
+    });
+  }
+
+  function selectPxPiece(idx) { if (pxPieces[idx].used) return; soundClick(); pxCurrentPiece = idx; renderPxPuzzle(); }
+  function placePxPiece(slotIdx) {
+    if (pxCurrentPiece === null) { el('picFeedback').textContent = 'اول یه مربع رنگی رو انتخاب کن!'; el('picFeedback').className = 'feedback show bad'; return; }
+    if (pxSlots[slotIdx] !== null) { el('picFeedback').textContent = 'این خانه پر شده!'; el('picFeedback').className = 'feedback show bad'; return; }
+    const piece = pxPieces[pxCurrentPiece];
+    if (piece.id !== slotIdx) {
+      el('picFeedback').textContent = `❌ این مربع (${piece.id + 1}) مال این خانه نیست! دنبال خانه ${piece.id + 1} بگرد.`;
+      el('picFeedback').className = 'feedback show bad'; soundWrong(); return;
+    }
+    pxSlots[slotIdx] = piece.id; piece.used = true; pxCurrentPiece = null;
+    soundCorrect(); renderPxPuzzle(); checkPxWin();
+  }
+  function checkPxWin() { if (pxSlots.every(s => s !== null)) { el('picFeedback').textContent = '🎉 آفرین! آسمان پرستاره کامل شد!'; el('picFeedback').className = 'feedback show good'; soundWin(); } }
+  function showHint() {
+    const emptyIdx = pxSlots.findIndex(s => s === null); if (emptyIdx === -1) return;
+    const slots = document.querySelectorAll('#pxBoard .px-slot');
+    slots.forEach((s, i) => s.classList.toggle('hint-blink', i === emptyIdx));
+    const targetPieceIdx = pxPieces.findIndex(p => p.id === emptyIdx);
+    if (targetPieceIdx === -1) return;
+    const pieceEls = document.querySelectorAll('#pxPieces .px-piece');
+    let pieceCounter = 0;
+    pxPieces.forEach((p, idx) => { if (p.used) return; if (idx === targetPieceIdx) { pieceEls[pieceCounter].classList.add('selected'); pieceEls[pieceCounter].scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } pieceCounter++; });
+    soundClick();
+  }
+
+  el('muteBtn').onclick = () => {
+    soundOn = !soundOn;
+    el('muteBtn').textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn && currentGame && currentGame !== 'puzzle' && currentGame !== 'build' && currentGame !== 'pic' && currentGame !== 'word') startMusic();
+    else stopMusic();
+  };
+  el('backBtn').onclick = () => { soundClick(); goHome(); };
+  el('nextBtn').onclick = next;
+  document.body.addEventListener('touchstart', () => getCtx(), { once: true });
+  document.body.addEventListener('click', () => getCtx(), { once: true });
+</script>
+</body>
+</html>
